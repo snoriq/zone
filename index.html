@@ -329,6 +329,7 @@ function vHome() {
       <div style="color:var(--soft);font-size:12px;font-weight:600">${lv >= MAXL ? 'Saison terminée, bravo' : inLv + ' / ' + XPL + ' XP'}</div>
     </div></div>
   <div class="nav"><button data-act="squad">Escouade</button><button data-act="league">Ligue</button><button data-act="locker">Casier</button></div>
+  ${S.codeSaved ? '' : codeBanner()}
   ${ev.join('')}
   ${squadCard()}
   ${feedBlock()}
@@ -345,6 +346,15 @@ function vHome() {
   ${online ? '' : '<p style="color:var(--soft);font-size:13px;margin-top:20px">Hors connexion : ta progression est gardée sur cet appareil, et le jeu à plusieurs revient dès que la connexion revient.</p>'}`;
 }
 
+function codeBanner() {
+  return `<div class="card" style="margin-top:12px;border:2px solid var(--y)">
+  <div style="font-family:Bungee,sans-serif;font-size:17px;color:var(--y)">SAUVEGARDE TON CODE</div>
+  <p style="margin:6px 0 10px;font-size:14px">Il n’y a pas de compte : ce code est le seul moyen de retrouver ta partie si tu changes de téléphone ou si ton navigateur s’efface. Note-le dans un endroit sûr, et garde-le pour toi.</p>
+  ${ctx.showCodeHome ? `<div style="font-family:monospace;font-size:13px;word-break:break-all;background:#0A0F24;padding:10px;border-radius:8px">${esc(uid + '.' + TOKEN)}</div>
+  <div class="row" style="margin-top:10px;flex-wrap:wrap"><button class="ghost" data-act="copysave">Copier</button><button class="ghost" data-act="codeok" style="background:var(--ok);color:var(--bg)">J’ai sauvegardé mon code</button></div>`
+    : `<button class="ghost" data-act="showcodehome">Voir mon code</button>`}
+  </div>`;
+}
 function squadCard() {
   if (!online || !crewOk) return '';
   if (!S.code) return `<button class="card" data-act="squad" style="width:100%;text-align:left;margin-top:12px;border:2px dashed var(--c)">
@@ -587,8 +597,8 @@ function vSettings() {
   <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:14px"><thead><tr style="color:var(--soft);text-align:left"><th>Lieu</th><th>Questions</th><th>Réussite</th><th>Record</th></tr></thead><tbody>${rows}</tbody></table></div></div>
   ${isOwner && PLAYERS.length ? `<div class="lbl">TOUS LES JOUEURS (ESPACE PARENT)</div><div class="card">${PLAYERS.map(p => { const lvp = Math.min(MAXL, Math.floor(num(p.xp) / XPL) + 1); const last = Object.keys(p.days || {}).sort().pop() || '—'; let n = 0, ok = 0; for (const s of Object.values(p.stats || {})) { n += num(s.n); ok += num(s.ok); } return `<div class="rank"><span style="flex:1;line-height:1.25"><b>${esc(p.pseudo || 'Sans pseudo')}</b> <span class="tag" style="background:var(--c)">${esc(CLASSES[p.classe] || '?')}</span><br><span style="color:var(--soft);font-size:13px">niv. ${lvp} · ${n} questions · ${n ? Math.round(ok / n * 100) : 0} % de réussite · dernière partie ${esc(last)}</span></span></div>`; }).join('')}</div>` : ''}
   <div class="lbl">CHANGER D’APPAREIL</div>
-  <div class="card"><p style="margin:0 0 10px;font-size:14px">Ton code de sauvegarde permet de retrouver ta partie sur un autre téléphone ou ordinateur. Garde-le pour toi.</p>
-  ${ctx.showCode ? `<div style="font-family:monospace;font-size:13px;word-break:break-all;background:#0A0F24;padding:10px;border-radius:8px">${esc(uid + '.' + TOKEN)}</div><button class="ghost" data-act="copysave" style="margin-top:8px">Copier</button>` : `<button class="ghost" data-act="showcode">Afficher mon code</button>`}
+  <div class="card"><p style="margin:0 0 10px;font-size:14px">Ton code de sauvegarde permet de retrouver ta partie sur un autre téléphone ou ordinateur. Garde-le pour toi.${S.codeSaved ? '' : ' <b style="color:var(--y)">Tu n’as pas encore confirmé l’avoir sauvegardé.</b>'}</p>
+  ${ctx.showCode ? `<div style="font-family:monospace;font-size:13px;word-break:break-all;background:#0A0F24;padding:10px;border-radius:8px">${esc(uid + '.' + TOKEN)}</div><div class="row" style="margin-top:8px;flex-wrap:wrap"><button class="ghost" data-act="copysave">Copier</button>${S.codeSaved ? '' : '<button class="ghost" data-act="codeok" style="background:var(--ok);color:var(--bg)">J’ai sauvegardé mon code</button>'}</div>` : `<button class="ghost" data-act="showcode">Afficher mon code</button>`}
   <form id="fRestore" style="display:flex;flex-direction:column;gap:8px;margin-top:12px"><label for="restore" style="font-weight:800">Récupérer une partie</label><input type="text" id="restore" autocomplete="off" placeholder="Colle ton code de sauvegarde"><button class="ghost" type="submit">Récupérer</button></form></div>
   <div class="lbl">ESPACE PARENT</div>
   <form id="fAdmin" class="card" style="display:flex;flex-direction:column;gap:8px"><label for="adm" style="font-weight:800">Code parent</label><input type="password" id="adm" autocomplete="off" placeholder="${isOwner ? 'Code enregistré sur cet appareil' : 'Le code défini dans Vercel'}" style="font:inherit;font-size:16px;padding:12px 14px;border-radius:10px;border:2px solid var(--card2);background:#0A0F24;color:#fff"><button class="ghost" type="submit">${isOwner ? 'Changer' : 'Ouvrir'}</button></form>
@@ -655,12 +665,14 @@ app.addEventListener('click', e => {
   else if (a === 'quit') { stopTimer(); const l = G.lieu; G = null; go('lieu', { id: l }); }
   else if (a === 'wear') { S.outfit = id; save(); render(); }
   else if (a === 'showcode') go('settings', { showCode: true });
+  else if (a === 'showcodehome') { ctx.showCodeHome = true; render(); }
+  else if (a === 'codeok') { S.codeSaved = true; save(); render(); toast('Parfait, ta partie est à l’abri'); }
   else if (a === 'copysave') { navigator.clipboard.writeText(uid + '.' + TOKEN).then(() => toast('Code copié'), () => toast('Sélectionne le code pour le copier')); }
   else if (a === 'copy') { navigator.clipboard.writeText(S.code).then(() => toast('Code copié'), () => toast('Code : ' + S.code)); }
   else if (a === 'leave') go('squad', { leave: true });
   else if (a === 'leave2') { S.code = ''; S.squadName = ''; save(); go('squad'); toast('Tu as quitté l’escouade'); }
   else if (a === 'reset') go('settings', { confirm: true });
-  else if (a === 'reset2') { const keep = { pseudo: S.pseudo, classe: S.classe, r15: S.r15, r30: S.r30, focus: S.focus, code: S.code, squadName: S.squadName }; S = Object.assign(fresh(), keep); save(); go('home'); toast('Nouvelle saison, tout est à zéro'); }
+  else if (a === 'reset2') { const keep = { codeSaved: S.codeSaved, pseudo: S.pseudo, classe: S.classe, r15: S.r15, r30: S.r30, focus: S.focus, code: S.code, squadName: S.squadName }; S = Object.assign(fresh(), keep); save(); go('home'); toast('Nouvelle saison, tout est à zéro'); }
 });
 app.addEventListener('change', e => {
   const b = e.target; if (b.dataset.act !== 'focus') return;
@@ -686,7 +698,7 @@ app.addEventListener('submit', e => {
     if (!m) return toast('Code de sauvegarde invalide');
     api('load', { qs: '&id=' + m[1] + '&token=' + m[2] }).then(j => {
       if (!j.state) return toast('Aucune partie trouvée avec ce code');
-      uid = m[1]; TOKEN = m[2]; ls.set(LID, uid); ls.set(LTOK, TOKEN); S = Object.assign(fresh(), j.state); ls.set(LS, JSON.stringify(S));
+      uid = m[1]; TOKEN = m[2]; ls.set(LID, uid); ls.set(LTOK, TOKEN); S = Object.assign(fresh(), j.state); S.codeSaved = true; save();
       toast('Partie récupérée : ' + S.pseudo); go('home');
     }, () => toast('Code refusé ou pas de connexion'));
   } else if (f === 'fAdmin') {
