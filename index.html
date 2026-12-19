@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zone</title>
+<meta name="description" content="Jeu d'entraînement aux maths et à la physique-chimie du collège et du lycée (4e et seconde), dans l'esprit d'un jeu de bataille en ligne. Chaque joueur saute sur une île dont chaque lieu est un chapitre de sa classe, pose des murs en répondant vite avant que la zone se resserre, réussit des missions, monte de niveau et débloque des tenues. On joue en escouade avec ses amis : objectif commun de la semaine, ligue hebdomadaire, défis à relever et événements double XP. Écran bleu nuit aux couleurs vives.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0E1530;--card:#172350;--card2:#26306A;--ink:#fff;--soft:#AFC0E8;--y:#FFD23F;--c:#3DE0FF;--p:#FF5DA2;--v:#C25BFF;--ok:#5FD068;--ko:#FF5A5A}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Bungee,Inter,sans-serif;font-weight:400;margin:0;line-height:1.05}
+button{font:inherit;color:inherit;border:0;cursor:pointer;min-height:44px;border-radius:12px}
+button:disabled{cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid var(--c);outline-offset:2px}
+input[type=text]{font:inherit;font-size:16px;width:100%;padding:12px 14px;border-radius:10px;border:2px solid var(--card2);background:#0A0F24;color:#fff}
+.wrap{max-width:560px;margin:0 auto;padding:18px 16px 40px}
+.card{background:var(--card);border-radius:16px;padding:14px 16px}
+.lbl{font-weight:800;font-size:13px;color:var(--soft);margin:22px 0 8px}
+.bar{height:10px;background:#0A0F24;border-radius:999px;overflow:hidden}.bar>i{display:block;height:100%;background:var(--y);border-radius:999px}
+.big{width:100%;height:60px;background:var(--y);color:var(--bg);font-family:Bungee,sans-serif;font-size:19px;box-shadow:0 5px 0 #C99A00}
+.ghost{background:var(--card2);padding:0 16px;font-weight:800}
+.row{display:flex;gap:10px;align-items:center}
+.tag{display:inline-block;font-size:11px;font-weight:800;padding:3px 8px;border-radius:5px;color:var(--bg)}
+.fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.05;margin:0 3px}.fr i{font-style:normal;padding:0 3px}.fr i:first-child{border-bottom:2px solid currentColor}
+.rad{border-top:2px solid currentColor;padding:0 2px}
+.fig{display:block;width:100%;max-width:300px;margin:10px auto 0}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--y);color:var(--bg);font-weight:800;padding:12px 18px;border-radius:12px;z-index:9;max-width:90vw;text-align:center}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.logo{font-family:Bungee,sans-serif;font-size:30px;color:var(--y);text-shadow:3px 3px 0 var(--c)}
+.hero{display:flex;gap:14px;align-items:center;border:2px solid var(--v)}
+.av{width:104px;height:114px;border-radius:12px;flex:none;overflow:hidden}
+.mini{width:40px;height:44px;border-radius:8px;overflow:hidden;flex:none}
+.streak{display:flex;gap:6px;align-items:center;background:#2A1C10;border:2px solid #FF8A3D;border-radius:999px;padding:4px 12px;font-weight:800;font-size:14px;white-space:nowrap}
+.nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.nav button{background:var(--card2);font-weight:800;font-size:14px}
+.event{border-radius:14px;padding:12px 14px;font-weight:800;margin-top:12px;color:var(--bg)}
+.pass{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.tier{background:var(--card);border-radius:10px;padding:8px;font-size:12px;font-weight:600;border-bottom:4px solid var(--soft)}
+.tier b{font-family:Bungee,sans-serif;font-weight:400;font-size:15px;display:block;margin-bottom:10px}
+.defi{display:flex;gap:12px;align-items:center;margin-bottom:8px}
+.defi .ck{width:28px;height:28px;border-radius:8px;border:2px solid var(--soft);flex:none;display:grid;place-items:center}
+.defi.done .ck{background:var(--ok);border-color:var(--ok)}
+.feed{display:flex;gap:10px;align-items:center;margin-bottom:8px}
+.map{position:relative;border-radius:20px;overflow:hidden;background:#123A6B}
+.map svg{display:block;width:100%;height:auto}
+.pin{position:absolute;transform:translate(-50%,-50%);width:44px;height:44px;border-radius:50%;border:4px solid var(--bg);padding:0;display:grid;place-items:center;font-family:Bungee,sans-serif;font-size:13px;color:var(--bg)}
+.alert{box-shadow:0 0 0 4px var(--p)}
+.lieux{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.lieu{text-align:left;background:var(--card);padding:12px;border-radius:14px;display:flex;flex-direction:column;gap:6px}
+.lieu .bar{height:6px}
+.small{font-size:12px;font-weight:800}
+.rank{display:flex;gap:10px;align-items:center;min-height:52px;padding:6px 0;border-bottom:1px solid var(--card2)}
+.rank:last-child{border-bottom:0}
+.rank b.n{font-family:Bungee,sans-serif;font-weight:400;width:30px;color:var(--soft)}
+.seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.seg button{background:var(--card2);font-weight:800}.seg button.on{background:var(--y);color:var(--bg)}
+</style>
+<main id="app" class="wrap"><p style="color:var(--soft)">Chargement de ta partie…</p></main>
+
+<script src="questions.js"></script>
+<script>
+{
+const Q = window.Z4Q, PLACES = Q.PLACES;
+const $ = s => document.querySelector(s);
+const app = $('#app');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num = x => (Number.isFinite(+x) ? +x : 0);
+const today = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const yesterday = () => { const d = new Date(); d.setDate(d.getDate() - 1); return today(d); };
+const hash = s => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
+const weekId = (d = new Date()) => { const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); const day = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - day); const y = t.getUTCFullYear(); return y + '-S' + String(Math.ceil(((t - Date.UTC(y, 0, 1)) / 864e5 + 1) / 7)).padStart(2, '0'); };
+const XPL = 300, MAXL = 30, SQMAX = 4;
+const CLASSES = { '4e': '4e', '2nde': 'Seconde' };
+const RAR = { commun: ['Commun', '#8E9AB5'], peu: ['Peu commun', '#5FD068'], rare: ['Rare', '#3DA5FF'], epique: ['Épique', '#B57BFF'], leg: ['Légendaire', '#FFB627'] };
+const PAL = [{ nom: 'Bronze', per: 600, xp: 100, col: '#C98B4F' }, { nom: 'Argent', per: 1500, xp: 250, col: '#C0C8D8' }, { nom: 'Or', per: 3000, xp: 500, col: '#FFD23F' }];
+
+const OUTFITS = [
+  { id: 'base', nom: 'Recrue', r: 'commun', lv: 1, h: '#33437A', b: '#4F64A8', a: '#3DE0FF' },
+  { id: 'eclair', nom: 'Éclaireur', r: 'commun', lv: 2, h: '#2F6B4F', b: '#3F9A6A', a: '#FFD23F' },
+  { id: 'brique', nom: 'Brique', r: 'peu', lv: 4, h: '#7A3F22', b: '#C9733F', a: '#FFD23F' },
+  { id: 'court', nom: 'Court-circuit', r: 'rare', lv: 6, h: '#176E6E', b: '#1F9A8F', a: '#3DE0FF' },
+  { id: 'glacier', nom: 'Glacier', r: 'rare', lv: 8, h: '#2C5D8A', b: '#5FB0E8', a: '#FFFFFF' },
+  { id: 'coffre', nom: 'Coffre-fort', r: 'epique', lv: 10, h: '#4A2470', b: '#8E4FD0', a: '#FFD23F' },
+  { id: 'hypo', nom: 'Hypoténuse', r: 'epique', lv: 12, h: '#7A2450', b: '#D04F8A', a: '#3DE0FF' },
+  { id: 'neon', nom: 'Labo néon', r: 'leg', lv: 14, h: '#1B1B24', b: '#2B2B3A', a: '#3DE0FF' },
+  { id: 'tempete', nom: 'Tempête', r: 'epique', lv: 16, h: '#3B1F6E', b: '#7B3FC9', a: '#C25BFF' },
+  { id: 'solaire', nom: 'Solaire', r: 'rare', lv: 18, h: '#8A6A10', b: '#E0B020', a: '#FFFFFF' },
+  { id: 'isotope', nom: 'Isotope', r: 'leg', lv: 20, h: '#0F3D2E', b: '#1E6B4C', a: '#5FD068' },
+  { id: 'magma', nom: 'Magma', r: 'epique', lv: 22, h: '#5E1A1A', b: '#B8382A', a: '#FFB627' },
+  { id: 'orbite', nom: 'Orbite', r: 'rare', lv: 24, h: '#1D2A5C', b: '#4A5FD0', a: '#FF5DA2' },
+  { id: 'prisme', nom: 'Prisme', r: 'leg', lv: 26, h: '#2A2A2A', b: '#444455', a: '#FF5DA2' },
+  { id: 'zero', nom: 'Zéro absolu', r: 'leg', lv: 28, h: '#9CB8D8', b: '#E8F3FF', a: '#3DE0FF' },
+  { id: 'sq0', nom: 'Escouade bronze', r: 'rare', sq: 0, h: '#5A3A1E', b: '#B87333', a: '#FFD23F' },
+  { id: 'sq1', nom: 'Escouade argent', r: 'epique', sq: 1, h: '#4A5260', b: '#AEB8CA', a: '#3DE0FF' },
+  { id: 'sq2', nom: 'Escouade or', r: 'leg', sq: 2, h: '#6B5310', b: '#FFD23F', a: '#FFFFFF' }
+];
+const outfitById = id => OUTFITS.find(o => o.id === id) || OUTFITS[0];
+
+function avatar(o) {
+  return `<svg viewBox="0 0 200 220" style="width:100%;height:100%;display:block" role="img" aria-label="Avatar, tenue ${esc(o.nom)}">
+  <rect width="200" height="220" fill="${RAR[o.r][1]}" opacity=".35"/><circle cx="100" cy="100" r="86" fill="#0E1530" opacity=".35"/>
+  <ellipse cx="100" cy="100" rx="60" ry="64" fill="${o.h}"/>
+  <path d="M24 220 C 30 162, 66 142, 100 142 C 134 142, 170 162, 176 220 Z" fill="${o.b}"/>
+  <path d="M84 150 L 82 190 M116 150 L 118 190" stroke="#E8F7F5" stroke-width="4" stroke-linecap="round"/>
+  <path d="M104 176 L 94 194 H 102 L 97 210 L 112 188 H 103 L 108 176 Z" fill="${o.a}"/>
+  <rect x="88" y="128" width="24" height="20" fill="#E0AE86"/><ellipse cx="100" cy="98" rx="40" ry="46" fill="#F2C39B"/>
+  <path d="M58 92 C 54 52, 80 38, 100 40 C 126 36, 150 54, 142 92 L 133 72 L 122 84 L 112 66 L 100 80 L 88 64 L 78 82 L 67 72 Z" fill="#2B1E1A"/>
+  <rect x="58" y="66" width="84" height="10" rx="4" fill="#1B1B24"/>
+  <circle cx="82" cy="71" r="12" fill="${o.a}" stroke="#0E1530" stroke-width="3"/><circle cx="118" cy="71" r="12" fill="${o.a}" stroke="#0E1530" stroke-width="3"/>
+  <path d="M76 92 L 92 90 M108 90 L 124 92" stroke="#2B1E1A" stroke-width="4" stroke-linecap="round"/>
+  <ellipse cx="86" cy="102" rx="4" ry="5" fill="#1B1B24"/><ellipse cx="114" cy="102" rx="4" ry="5" fill="#1B1B24"/>
+  <path d="M90 124 Q 104 130 115 118" stroke="#7A3B2A" stroke-width="4" fill="none" stroke-linecap="round"/></svg>`;
+}
+
+/* ---------- sauvegarde (API Vercel + copie locale) ---------- */
+const API = '/api/zone';
+const fresh = () => ({ v: 2, pseudo: '', classe: '', xp: 0, outfit: 'base', records: {}, stats: {}, days: {}, streak: { last: '', n: 0 }, focus: [], r15: '', r30: '', code: '', squadName: '', wk: { id: '', xp: 0, walls: 0, missions: 0 }, claims: {}, sqOut: [], last: null, created: today() });
+let S = fresh(), online = false, uid = null, TOKEN = null, loaded = false, saving = false, again = false;
+let CREW = [], crewOk = false, PLAYERS = [], isOwner = false, poll = null;
+const LS = 'zone-save', LID = 'zone-id', LTOK = 'zone-token', LADM = 'zone-admin';
+const ls = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} }, del: k => { try { localStorage.removeItem(k); } catch (e) {} } };
+const rid = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () => (Math.random() * 16 | 0).toString(16)));
+
+function ident() {
+  uid = ls.get(LID); TOKEN = ls.get(LTOK);
+  if (!uid || !TOKEN) { uid = rid(); TOKEN = rid() + rid().replace(/-/g, ''); ls.set(LID, uid); ls.set(LTOK, TOKEN); }
+}
+async function api(action, opts = {}) {
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 10000);
+  try {
+    const r = opts.body
+      ? await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, ...opts.body }), signal: ctl.signal })
+      : await fetch(API + '?action=' + action + (opts.qs || ''), { headers: opts.headers || {}, signal: ctl.signal });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw Object.assign(new Error(j.error || 'http'), { status: r.status });
+    return j;
+  } finally { clearTimeout(t); }
+}
+async function boot() {
+  ident();
+  const local = ls.get(LS);
+  try {
+    const j = await api('load', { qs: '&id=' + encodeURIComponent(uid) + '&token=' + encodeURIComponent(TOKEN) });
+    online = true;
+    if (j.state) S = Object.assign(fresh(), j.state);
+    else if (local) S = Object.assign(fresh(), JSON.parse(local));
+  } catch (e) {
+    online = false;
+    try { if (local) S = Object.assign(fresh(), JSON.parse(local)); } catch (e2) {}
+  }
+  loaded = true; go('home');
+  if (online) { refreshCrew(); poll = setInterval(() => { if (!document.hidden && ['home', 'league', 'squad'].includes(screen)) refreshCrew(); }, 20000); }
+  if (ls.get(LADM)) checkOwner();
+}
+function pub() {
+  return { pseudo: S.pseudo, classe: S.classe, lv: level(), outfit: S.outfit, code: S.code, squadName: S.squadName, wk: wkCur(), last: S.last };
+}
+async function save() {
+  if (!loaded) return;
+  ls.set(LS, JSON.stringify(S));
+  if (!online) return;
+  if (saving) { again = true; return; }
+  saving = true;
+  try { await api('save', { body: { id: uid, token: TOKEN, state: S, pub: S.pseudo && S.classe ? pub() : null } }); }
+  catch (e) { if (e.status === 403) toast('Cette sauvegarde appartient à un autre appareil'); else toast('Sauvegarde en ligne impossible pour l’instant'); }
+  saving = false;
+  if (again) { again = false; save(); } else refreshCrew();
+}
+async function refreshCrew() {
+  try {
+    const j = await api('crew');
+    CREW = Array.isArray(j.crew) ? j.crew : [];
+    crewOk = true;
+    claimSquad();
+    const typing = document.activeElement && document.activeElement.tagName === 'INPUT';
+    if (S.pseudo && CLASSES[S.classe] && ['home', 'league', 'squad'].includes(screen) && !typing) render();
+  } catch (e) { crewOk = false; }
+}
+async function checkOwner() {
+  const key = ls.get(LADM); if (!key) return;
+  try { const j = await api('admin', { headers: { 'x-admin-key': key } }); PLAYERS = j.players || []; isOwner = true; }
+  catch (e) { isOwner = false; if (e.status === 403) toast('Code parent refusé'); }
+  if (screen === 'settings') render();
+}
+
+/* ---------- progression ---------- */
+const cls = () => (CLASSES[S.classe] ? S.classe : '4e');
+const L = () => Q.lieux(cls());
+const lieuOf = id => PLACES.find(p => p.id === id);
+const level = () => Math.min(MAXL, Math.floor(S.xp / XPL) + 1);
+const outfit = () => outfitById(S.outfit);
+const wkCur = () => (S.wk && S.wk.id === weekId() ? S.wk : { id: weekId(), xp: 0, walls: 0, missions: 0 });
+const isWeekend = () => [0, 6].includes(new Date().getDay());
+const alertLieu = () => PLACES[hash(today() + 'alerte') % PLACES.length].id;
+const mult = lieuId => (isWeekend() ? 2 : 1) * (lieuId === alertLieu() ? 1.5 : 1);
+function addXP(n, week = true) {
+  const before = level();
+  S.xp += n;
+  if (week) { S.wk = wkCur(); S.wk.xp += n; }
+  const after = level(), msgs = [];
+  for (let lv = before + 1; lv <= after; lv++) {
+    const o = OUTFITS.find(x => x.lv === lv);
+    msgs.push(o ? 'Niveau ' + lv + ' : tenue « ' + o.nom + ' » débloquée' : (lv === 15 || lv === 30) ? 'Niveau ' + lv + ' : vraie récompense débloquée !' : 'Niveau ' + lv + ' !');
+  }
+  return msgs;
+}
+function tierReward(lv) {
+  if (lv === 15) return { t: S.r15 || 'Vraie récompense', c: '#FF5DA2', irl: true };
+  if (lv === 30) return { t: S.r30 || 'Grande récompense', c: '#FF5DA2', irl: true };
+  const o = OUTFITS.find(x => x.lv === lv);
+  return o ? { t: 'Tenue ' + o.nom, c: RAR[o.r][1] } : { t: '+1 niveau', c: '#8E9AB5' };
+}
+function mastery(l) {
+  let n = 0, ok = 0;
+  for (const g of new Set(l.gens)) { const s = S.stats[cls() + ':' + g]; if (s) { n += s.n; ok += s.ok; } }
+  return { n, pct: n ? Math.round(ok / n * 100) : 0 };
+}
+const recKey = id => cls() + ':' + id;
+function dayRec() { const d = today(); S.days[d] = S.days[d] || { parties: 0, done: [] }; return S.days[d]; }
+function aLieu(nom) { return nom.replace(/^(L’|Le |La )/, m => (m === 'L’' ? 'à l’' : m === 'Le ' ? 'au ' : 'à la ')); }
+function dailies() {
+  const d = today(), all = L(), pool = S.focus.length ? all.filter(l => S.focus.includes(l.id)) : all;
+  const lieu = (pool.length ? pool : all)[hash(d) % (pool.length || all.length)];
+  const list = [
+    { id: 'murs', t: 'Pose 10 murs en une partie Construction', xp: 200 },
+    { id: 'mission', t: 'Réussis une mission ' + aLieu(lieu.nom), xp: 300, lieu: lieu.id },
+    { id: 'trois', t: 'Joue 3 parties aujourd’hui', xp: 150 }
+  ];
+  if (S.code) list.push({ id: 'releve', t: 'Relève le défi d’un équipier', xp: 250 });
+  return list;
+}
+function finishParty(kind, lieuId, res) {
+  const rec = dayRec(); rec.parties++;
+  const d = today();
+  if (S.streak.last !== d) { S.streak.n = S.streak.last === yesterday() ? S.streak.n + 1 : 1; S.streak.last = d; }
+  const got = [];
+  for (const df of dailies()) {
+    if (rec.done.includes(df.id)) continue;
+    const ok = (df.id === 'murs' && kind === 'build' && res.walls >= 10) ||
+      (df.id === 'mission' && kind === 'mission' && lieuId === df.lieu && res.ok >= 5) ||
+      (df.id === 'trois' && rec.parties >= 3) ||
+      (df.id === 'releve' && res.beat);
+    if (ok) { rec.done.push(df.id); got.push(df); }
+  }
+  const keys = Object.keys(S.days).sort(); while (keys.length > 60) delete S.days[keys.shift()];
+  S.wk = wkCur(); if (kind === 'build') S.wk.walls += res.walls; else S.wk.missions++;
+  return got;
+}
+function stat(g, ok) { const s = S.stats[g] = S.stats[g] || { n: 0, ok: 0 }; s.n++; if (ok) s.ok++; }
+
+/* ---------- escouade ---------- */
+const members = () => (S.code ? CREW.filter(c => c.code === S.code && c.id !== uid) : []);
+const theirWk = c => (c.wk && c.wk.id === weekId() ? num(c.wk.xp) : 0);
+function squadTotal() { return wkCur().xp + members().reduce((a, c) => a + theirWk(c), 0); }
+const squadSize = () => members().length + 1;
+function claimSquad() {
+  if (!loaded || !S.code || !crewOk) return;
+  const w = weekId(), tot = squadTotal(), n = squadSize();
+  S.claims[w] = S.claims[w] || [];
+  let changed = false;
+  PAL.forEach((p, i) => {
+    if (tot >= p.per * n && !S.claims[w].includes(i)) {
+      S.claims[w].push(i); addXP(p.xp, false);
+      if (!S.sqOut.includes('sq' + i)) S.sqOut.push('sq' + i);
+      toast('Escouade : palier ' + p.nom + ' atteint ! +' + p.xp + ' XP, tenue débloquée');
+      changed = true;
+    }
+  });
+  const ks = Object.keys(S.claims).sort(); while (ks.length > 10) delete S.claims[ks.shift()];
+  if (changed) save();
+}
+function newCode() {
+  const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let c;
+  do { c = Array.from({ length: 5 }, () => A[Math.floor(Math.random() * A.length)]).join(''); } while (CREW.some(x => x.code === c));
+  return c;
+}
+
+/* ---------- écrans ---------- */
+let screen = 'home', ctx = {};
+function go(s, c) { screen = s; ctx = c || {}; stopTimer(); render(); window.scrollTo(0, 0); }
+function render() {
+  if (!loaded) return;
+  if (!S.pseudo || !CLASSES[S.classe]) { app.innerHTML = vOnboard(); return; }
+  app.innerHTML = ({ home: vHome, lieu: vLieu, play: vPlay, result: vResult, locker: vLocker, settings: vSettings, squad: vSquad, league: vLeague })[screen]();
+}
+
+function vOnboard() {
+  const pick = ctx.cls || S.classe || '';
+  return `<div style="display:flex;flex-direction:column;gap:18px;padding-top:30px">
+  <h1 class="logo" style="font-size:72px">ZONE</h1>
+  <p style="font-size:19px;font-weight:600;margin:0">Maths et physique-chimie. Saute sur l’île, construis vite, tiens face à la zone, avec ton escouade.</p>
+  <div class="av" style="width:150px;height:165px">${avatar(OUTFITS[0])}</div>
+  <form id="fPseudo" class="card" style="display:flex;flex-direction:column;gap:12px">
+    <label for="pseudo" style="font-weight:800">Ton pseudo</label>
+    <input type="text" id="pseudo" maxlength="18" autocomplete="off" placeholder="Ton pseudo de joueur" value="${esc(S.pseudo)}">
+    <div style="font-weight:800">Ta classe</div>
+    <div class="seg">${Object.entries(CLASSES).map(([k, v]) => `<button type="button" data-act="pickcls" data-id="${k}" class="${pick === k ? 'on' : ''}">${v}</button>`).join('')}</div>
+    <p style="margin:0;font-size:13px;color:var(--soft)">Pas de compte ni d’e-mail : juste un pseudo, sans ton vrai nom. Les autres joueurs voient ton pseudo, ta classe, ton niveau et tes scores de la semaine. Le parent qui organise le jeu voit aussi ta progression détaillée. Les questions suivent les programmes de 4e et de seconde.</p>
+    <button class="big" type="submit">C’EST PARTI</button>
+  </form></div>`;
+}
+
+function vHome() {
+  const o = outfit(), lv = level(), inLv = S.xp % XPL, rec = dayRec(), al = alertLieu();
+  const tiers = [lv, lv + 1, lv + 2, lv + 3].filter(x => x <= MAXL);
+  const pins = L().map(l => `<button class="pin ${l.id === al ? 'alert' : ''}" data-act="lieu" data-id="${l.id}" style="left:${l.x / 6.4}%;top:${(l.y - 20) / 5.6}%;background:${l.col}" aria-label="${esc(l.nom)}${l.id === al ? ', en alerte' : ''}">${l.nom.replace(/^(L’|Le |La )/, '')[0]}</button>`).join('');
+  const ev = [];
+  if (isWeekend()) ev.push(`<div class="event" style="background:var(--y)">Week-end double XP sur toute l’île</div>`);
+  ev.push(`<div class="event" style="background:var(--p)">${esc(lieuOf(al).nom)} est en alerte aujourd’hui : XP × 1,5</div>`);
+  return `<div class="top"><div class="logo">ZONE</div>
+    <div class="row"><span class="streak">${flame()} ${S.streak.last === today() || S.streak.last === yesterday() ? S.streak.n : 0} j</span>
+    <button class="ghost" data-act="settings" aria-label="Réglages et parents">${gear()}</button></div></div>
+  <div class="card hero" style="margin-top:16px">
+    <button class="av" data-act="locker" aria-label="Changer de tenue" style="padding:0">${avatar(o)}</button>
+    <div style="flex:1;display:flex;flex-direction:column;gap:5px">
+      <div class="row" style="gap:6px;flex-wrap:wrap"><span class="tag" style="background:${RAR[o.r][1]}">${RAR[o.r][0].toUpperCase()}</span><span class="tag" style="background:var(--c)">${esc(CLASSES[cls()])}</span></div>
+      <div style="font-weight:800;font-size:18px">${esc(S.pseudo)}</div>
+      <div style="color:var(--soft);font-size:13px;font-weight:600">Niveau ${lv} · ${wkCur().xp} XP cette semaine</div>
+      <div class="bar"><i style="width:${lv >= MAXL ? 100 : inLv / XPL * 100}%"></i></div>
+      <div style="color:var(--soft);font-size:12px;font-weight:600">${lv >= MAXL ? 'Saison terminée, bravo' : inLv + ' / ' + XPL + ' XP'}</div>
+    </div></div>
+  <div class="nav"><button data-act="squad">Escouade</button><button data-act="league">Ligue</button><button data-act="locker">Casier</button></div>
+  ${ev.join('')}
+  ${squadCard()}
+  ${feedBlock()}
+  <div class="lbl">DÉFIS DU JOUR</div>
+  ${dailies().map(d => `<div class="card defi ${rec.done.includes(d.id) ? 'done' : ''}"><span class="ck">${rec.done.includes(d.id) ? check() : ''}</span><span style="flex:1;font-weight:700">${esc(d.t)}</span><span style="color:var(--y);font-weight:800;font-size:13px;white-space:nowrap">+${d.xp} XP</span></div>`).join('')}
+  <div class="lbl">PASSE DE SAISON</div>
+  <div class="pass">${tiers.map((t, i) => { const r = tierReward(t); return `<div class="tier" style="border-bottom-color:${r.c};${i === 0 ? 'outline:2px solid var(--y)' : ''}"><b style="color:${i === 0 ? 'var(--y)' : '#fff'}">${t}</b>${esc(r.t)}${r.irl ? '<div style="color:var(--p);font-weight:800;margin-top:4px">IRL</div>' : ''}</div>`; }).join('')}</div>
+  <div class="lbl">L’ÎLE · PROGRAMME DE ${esc(CLASSES[cls()]).toUpperCase()}</div>
+  <div class="map">${islandSVG()}${pins}</div>
+  <div class="lieux" style="margin-top:12px">${L().map(l => { const m = mastery(l); return `<button class="lieu" data-act="lieu" data-id="${l.id}">
+    <span style="font-weight:800;color:${l.col}">${esc(l.nom)}</span><span style="font-size:13px;color:var(--soft);line-height:1.3">${esc(l.topics)}</span>
+    ${l.id === al ? '<span class="small" style="color:var(--p)">EN ALERTE · XP × 1,5</span>' : ''}${S.focus.includes(l.id) ? '<span class="small" style="color:var(--y)">EN COURS EN CLASSE</span>' : ''}
+    <span class="bar"><i style="width:${m.pct}%;background:${l.col}"></i></span><span style="font-size:12px;color:var(--soft)">${m.n ? 'Maîtrise ' + m.pct + ' %' : 'Pas encore exploré'}</span></button>`; }).join('')}</div>
+  ${online ? '' : '<p style="color:var(--soft);font-size:13px;margin-top:20px">Hors connexion : ta progression est gardée sur cet appareil, et le jeu à plusieurs revient dès que la connexion revient.</p>'}`;
+}
+
+function squadCard() {
+  if (!online || !crewOk) return '';
+  if (!S.code) return `<button class="card" data-act="squad" style="width:100%;text-align:left;margin-top:12px;border:2px dashed var(--c)">
+    <div style="font-family:Bungee,sans-serif;font-size:18px;color:var(--c)">PAS ENCORE D’ESCOUADE</div>
+    <div style="color:var(--soft);font-size:14px">Crée-la et donne le code à tes amis, ou rejoins la leur.</div></button>`;
+  return `<button class="card" data-act="squad" style="width:100%;text-align:left;margin-top:12px;border:2px solid var(--c)">${squadObjective(true)}</button>`;
+}
+function squadObjective(compact) {
+  const tot = squadTotal(), n = squadSize(), max = PAL[2].per * n;
+  const mem = [{ pseudo: S.pseudo, outfit: S.outfit, xp: wkCur().xp, me: true }, ...members().map(c => ({ pseudo: c.pseudo, outfit: c.outfit, xp: theirWk(c), classe: c.classe }))];
+  return `<div class="row" style="justify-content:space-between"><span style="font-family:Bungee,sans-serif;font-size:18px;color:var(--c)">${esc(S.squadName || 'Escouade')}</span><span class="small" style="color:var(--soft)">${n}/${SQMAX}</span></div>
+  <div class="row" style="margin-top:10px;flex-wrap:wrap">${mem.map(m => `<div class="row" style="gap:6px"><span class="mini">${avatar(outfitById(m.outfit))}</span><span style="font-size:13px;line-height:1.2"><b>${esc(m.pseudo)}</b><br><span style="color:var(--soft)">${num(m.xp)} XP</span></span></div>`).join('')}</div>
+  <div style="margin-top:12px;font-weight:800;font-size:14px">Objectif de la semaine : ${tot} / ${max} XP</div>
+  <div class="bar" style="margin-top:6px;position:relative"><i style="width:${Math.min(100, tot / max * 100)}%;background:var(--c)"></i></div>
+  <div class="row" style="justify-content:space-between;margin-top:6px">${PAL.map(p => `<span class="small" style="color:${tot >= p.per * n ? p.col : 'var(--soft)'}">${p.nom} ${p.per * n}</span>`).join('')}</div>
+  ${compact ? '' : `<p style="color:var(--soft);font-size:13px;margin:8px 0 0">Chaque palier atteint donne de l’XP bonus et une tenue d’escouade à tout le monde. Les XP comptent quelle que soit la classe de chacun.</p>`}`;
+}
+function feedItems() {
+  const since = Date.now() - 3 * 864e5;
+  return CREW.filter(c => c.id !== uid && c.last && num(c.last.at) > since && CLASSES[c.classe])
+    .sort((a, b) => num(b.last.at) - num(a.last.at)).slice(0, 6);
+}
+function feedLine(c) {
+  const l = lieuOf(c.last.lieu), where = l ? aLieu(l.nom) : '';
+  if (c.last.beat) return `a battu le défi de ${esc(c.last.beat)} ${where} (${num(c.last.walls)} murs)`;
+  if (c.last.kind === 'build') return `a posé ${num(c.last.walls)} murs ${where}`;
+  return `a réussi ${num(c.last.ok)}/8 en mission ${where}`;
+}
+function feedBlock() {
+  if (!online || !crewOk) return '';
+  const it = feedItems();
+  if (!it.length) return '';
+  const mine = new Set(members().map(m => m.id));
+  return `<div class="lbl">ACTIVITÉ</div>${it.map(c => `<div class="card feed"><span class="mini">${avatar(outfitById(c.outfit))}</span>
+    <span style="flex:1;font-size:14px;line-height:1.35"><b>${esc(c.pseudo)}</b> <span class="tag" style="background:${mine.has(c.id) ? 'var(--c)' : 'var(--card2)'};color:${mine.has(c.id) ? 'var(--bg)' : '#fff'}">${esc(CLASSES[c.classe])}</span> ${feedLine(c)}</span>
+    ${c.last.kind === 'build' && lieuOf(c.last.lieu) ? `<button class="ghost" data-act="challenge" data-id="${esc(c.id)}" style="font-size:13px;padding:0 12px">Relever</button>` : ''}</div>`).join('')}`;
+}
+
+function vSquad() {
+  const head = `<button class="ghost" data-act="home">← L’île</button><h2 style="font-size:34px;margin-top:18px">ESCOUADE</h2>`;
+  if (!online || !crewOk) return head + `<p style="color:var(--soft)">Le jeu à plusieurs n’est pas disponible sur cette page pour l’instant.</p>`;
+  if (!S.code) return head + `
+  <form id="fCreate" class="card" style="display:flex;flex-direction:column;gap:10px;margin-top:16px">
+    <label for="sqname" style="font-weight:800">Créer une escouade</label><input type="text" id="sqname" maxlength="20" placeholder="Nom de l’escouade">
+    <button class="big" type="submit">CRÉER</button></form>
+  <form id="fJoin" class="card" style="display:flex;flex-direction:column;gap:10px;margin-top:12px">
+    <label for="sqcode" style="font-weight:800">Rejoindre avec un code</label><input type="text" id="sqcode" maxlength="5" placeholder="Code à 5 caractères" style="text-transform:uppercase;letter-spacing:.15em">
+    <button class="ghost" type="submit" style="height:52px">REJOINDRE</button></form>
+  <p style="color:var(--soft);font-size:14px">Jusqu’à ${SQMAX} joueurs, chacun sur le programme de sa classe. Pour jouer, tes amis ouvrent simplement le lien du jeu, choisissent leur pseudo et entrent ton code.</p>`;
+  return head + `<div class="card" style="margin-top:16px;border:2px solid var(--c)">${squadObjective(false)}</div>
+  <div class="card row" style="margin-top:12px;justify-content:space-between"><span>Code à donner à tes amis : <b style="font-family:Bungee,sans-serif;font-size:20px;color:var(--y);letter-spacing:.1em">${esc(S.code)}</b></span><button class="ghost" data-act="copy">Copier</button></div>
+  <div class="lbl">DÉFIS À RELEVER</div>
+  ${members().filter(c => c.last && c.last.kind === 'build').map(c => `<div class="card feed"><span class="mini">${avatar(outfitById(c.outfit))}</span><span style="flex:1;font-size:14px"><b>${esc(c.pseudo)}</b> ${feedLine(c)}</span><button class="ghost" data-act="challenge" data-id="${esc(c.id)}" style="font-size:13px;padding:0 12px">Relever</button></div>`).join('') || '<p style="color:var(--soft);margin:0">Quand un équipier finit une partie Construction, tu pourras battre son nombre de murs, chacun sur ses propres questions.</p>'}
+  <div style="margin-top:24px">${ctx.leave ? `<div class="card" style="border:2px solid var(--ko)"><p style="margin:0 0 10px">Quitter l’escouade ? Tes XP restent à toi.</p><div class="row"><button class="ghost" style="background:var(--ko);color:var(--bg)" data-act="leave2">Oui, quitter</button><button class="ghost" data-act="squad">Non</button></div></div>` : `<button class="ghost" data-act="leave">Quitter l’escouade</button>`}</div>`;
+}
+
+function vLeague() {
+  const tab = ctx.tab || 'players', w = weekId();
+  const head = `<button class="ghost" data-act="home">← L’île</button><h2 style="font-size:34px;margin-top:18px">LIGUE</h2>
+  <p style="color:var(--soft);margin:6px 0 12px">XP gagnés cette semaine. Chacun répond aux questions de sa classe : une bonne réponse rapporte autant en 4e qu’en seconde.</p>
+  <div class="seg"><button data-act="tab" data-id="players" class="${tab === 'players' ? 'on' : ''}">Joueurs</button><button data-act="tab" data-id="squads" class="${tab === 'squads' ? 'on' : ''}">Escouades</button></div>`;
+  if (!online || !crewOk) return head + `<p style="color:var(--soft)">La ligue n’est pas disponible sur cette page pour l’instant.</p>`;
+  const others = CREW.filter(c => c.id !== uid && CLASSES[c.classe]).map(c => ({ id: c.id, pseudo: c.pseudo, classe: c.classe, outfit: c.outfit, code: c.code, squadName: c.squadName, xp: theirWk(c) }));
+  const all = [{ id: uid, pseudo: S.pseudo, classe: cls(), outfit: S.outfit, code: S.code, squadName: S.squadName, xp: wkCur().xp }, ...others];
+  if (tab === 'players') {
+    const list = all.sort((a, b) => b.xp - a.xp);
+    return head + `<div class="card" style="margin-top:12px">${list.map((p, i) => `<div class="rank" style="${p.id === uid ? 'background:#26306A;border-radius:10px;padding:6px' : ''}"><b class="n">${i + 1}</b><span class="mini">${avatar(outfitById(p.outfit))}</span>
+      <span style="flex:1;line-height:1.25"><b>${esc(p.pseudo)}</b> <span class="tag" style="background:var(--c)">${esc(CLASSES[p.classe])}</span><br><span style="font-size:12px;color:var(--soft)">${esc(p.squadName || 'Sans escouade')}</span></span>
+      <b style="color:var(--y)">${num(p.xp)}</b></div>`).join('')}</div>`;
+  }
+  const sq = {};
+  for (const p of all) if (p.code) { sq[p.code] = sq[p.code] || { name: p.squadName, n: 0, xp: 0, me: false }; sq[p.code].n++; sq[p.code].xp += num(p.xp); if (p.id === uid) sq[p.code].me = true; }
+  const list = Object.values(sq).map(s => ({ ...s, avg: Math.round(s.xp / s.n) })).sort((a, b) => b.avg - a.avg);
+  return head + `<div class="card" style="margin-top:12px">${list.map((s, i) => `<div class="rank" style="${s.me ? 'background:#26306A;border-radius:10px;padding:6px' : ''}"><b class="n">${i + 1}</b>
+    <span style="flex:1;line-height:1.25"><b>${esc(s.name || 'Escouade')}</b><br><span style="font-size:12px;color:var(--soft)">${s.n} joueur${s.n > 1 ? 's' : ''} · ${s.xp} XP au total</span></span>
+    <b style="color:var(--y)">${s.avg}</b></div>`).join('') || '<p style="color:var(--soft);margin:0">Aucune escouade pour l’instant.</p>'}</div>
+  <p style="color:var(--soft);font-size:13px">Classement par moyenne d’XP par joueur, pour qu’une petite escouade ait autant de chances qu’une grande.</p>`;
+}
+
+function vLieu() {
+  const l = L().find(x => x.id === ctx.id), m = mastery(l), rec = S.records[recKey(l.id)] || 0, mu = mult(l.id);
+  return `<button class="ghost" data-act="home">← L’île</button>
+  <h2 style="font-size:38px;color:${l.col};margin-top:18px">${esc(l.nom).toUpperCase()}</h2>
+  <p style="color:var(--soft);font-weight:600;margin:8px 0 16px">${esc(l.topics)} · ${esc(CLASSES[cls()])}</p>
+  ${mu > 1 ? `<div class="event" style="background:var(--p);margin:0 0 12px">XP × ${String(mu).replace('.', ',')} ici aujourd’hui</div>` : ''}
+  <div class="card row" style="justify-content:space-between"><span>Maîtrise</span><b>${m.n ? m.pct + ' %' : '—'}</b></div>
+  <div class="card row" style="justify-content:space-between;margin-top:8px"><span>Record Construction</span><b>${rec} murs</b></div>
+  <div style="display:flex;flex-direction:column;gap:12px;margin-top:20px">
+    <button class="card" data-act="start" data-kind="build" style="text-align:left;border:2px solid var(--c)">
+      <div style="font-family:Bungee,sans-serif;font-size:20px;color:var(--c)">CONSTRUCTION</div>
+      <div style="color:var(--soft);font-size:14px">60 secondes. Chaque bonne réponse pose un mur. Trois erreurs et la zone t’a eu.</div></button>
+    <button class="card" data-act="start" data-kind="mission" style="text-align:left;border:2px solid var(--p)">
+      <div style="font-family:Bungee,sans-serif;font-size:20px;color:var(--p)">MISSION</div>
+      <div style="color:var(--soft);font-size:14px">8 questions sans chrono, avec indices et explications. Butin selon ton score.</div></button>
+  </div>
+  <label class="card row" style="margin-top:16px;justify-content:space-between;cursor:pointer"><span style="font-weight:700">Chapitre en cours en classe</span>
+    <input type="checkbox" id="focus-${l.id}" data-act="focus" data-id="${l.id}" ${S.focus.includes(l.id) ? 'checked' : ''} style="width:24px;height:24px"></label>`;
+}
+
+/* ---------- partie ---------- */
+let G = null, tick = null;
+function stopTimer() { if (tick) { clearInterval(tick); tick = null; } }
+function startGame(kind, lieuId, chal) {
+  G = { kind, lieu: lieuId, q: Q.gen(cls(), lieuId), n: 0, ok: 0, walls: 0, combo: 0, best: 0, hits: 0, t: 60, answered: null, volt: '', hint: false, xp: 0, chal: chal || null };
+  go('play');
+  if (kind === 'build') tick = setInterval(() => { G.t--; const el = $('#tm'); if (el) el.textContent = '0:' + String(Math.max(0, G.t)).padStart(2, '0'); if (G.t <= 0) endGame(); }, 1000);
+}
+function vPlay() {
+  const l = L().find(x => x.id === G.lieu), q = G.q, ans = G.answered;
+  const choices = q.choices.map((c, i) => {
+    let st = 'background:var(--card2)';
+    if (ans != null) { if (i === q.ok) st = 'background:var(--ok);color:var(--bg)'; else if (i === ans) st = 'background:var(--ko);color:var(--bg)'; }
+    return `<button data-act="answer" data-i="${i}" ${ans != null ? 'disabled' : ''} style="${st};min-height:64px;font-weight:800;font-size:20px;box-shadow:0 4px 0 #0A0F24;padding:8px">${c}</button>`;
+  }).join('');
+  const head = G.kind === 'build'
+    ? `${G.chal ? `<div class="event" style="background:var(--c);margin:0 0 10px">Défi de ${esc(G.chal.from)} : plus de ${G.chal.target} murs</div>` : ''}
+      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">
+      ${hud('TEMPS', `<span id="tm">0:${String(G.t).padStart(2, '0')}</span>`, 'var(--y)')}${hud('MURS', G.walls, 'var(--c)')}${hud('COMBO', '×' + G.combo, 'var(--p)')}</div>
+      <div class="map" style="margin-top:12px;background:#3A1F6E">${arenaSVG()}</div>`
+    : `<div class="row" style="justify-content:space-between"><button class="ghost" data-act="quit">Quitter</button>
+      <span style="font-weight:800;color:${l.col}">${esc(l.nom)} · ${ans != null ? G.n : Math.min(G.n + 1, 8)}/8</span></div>
+      <div class="bar" style="margin-top:12px"><i style="width:${G.n / 8 * 100}%;background:${l.col}"></i></div>`;
+  let after = '';
+  if (G.kind === 'mission') {
+    if (ans == null) after = `<button class="ghost" data-act="hint" style="margin-top:14px;width:100%">${G.hint ? 'Indice affiché' : 'Un indice, Volt ?'}</button>${G.hint ? volt(q.hint) : ''}`;
+    else {
+      const good = ans === q.ok;
+      after = `<div class="card" style="margin-top:14px;border:2px solid ${good ? 'var(--ok)' : 'var(--ko)'}"><div style="font-family:Bungee,sans-serif;font-size:20px;color:${good ? 'var(--ok)' : 'var(--ko)'}">${good ? 'BIEN JOUÉ' : 'RATÉ'}</div>
+        <div style="margin-top:6px">${esc(q.hint)}</div></div>
+        <button class="big" data-act="next" style="margin-top:14px">${G.n >= 8 ? 'VOIR LE BUTIN' : 'SUIVANT'}</button>`;
+    }
+  }
+  return `${head}
+  <div class="card" style="margin-top:14px;text-align:center"><div style="font-size:12px;font-weight:800;color:var(--soft)">${G.kind === 'build' ? 'CALCULE VITE' : 'QUESTION'}</div>
+  <div style="font-size:${q.q.length > 60 ? 18 : 26}px;font-weight:800;margin-top:6px;line-height:1.3">${q.q}</div>${q.fig || ''}</div>
+  <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px">${choices}</div>${after}
+  ${G.kind === 'build' ? `<button class="ghost" data-act="quit" style="margin-top:16px">Abandonner</button>` : ''}`;
+}
+function hud(k, v, col) { return `<div class="card" style="padding:8px 10px"><div style="font-size:11px;font-weight:800;color:var(--soft)">${k}</div><div style="font-family:Bungee,sans-serif;font-size:20px;color:${col}">${v}</div></div>`; }
+function volt(text) {
+  return `<div class="row" style="align-items:flex-start;margin-top:12px"><div style="width:40px;height:40px;border-radius:10px;background:#FFB627;flex:none;display:grid;place-items:center">${bolt()}</div>
+  <div class="card" style="border-radius:4px 12px 12px 12px;padding:10px 12px"><div style="font-weight:800;color:#FFB627;font-size:12px">VOLT</div><div class="vt">${esc(text)}</div></div></div>`;
+}
+function answer(i) {
+  if (!G || G.answered != null) return;
+  const good = i === G.q.ok;
+  stat(G.q.gen, good);
+  G.answered = i;
+  if (G.kind === 'build') {
+    if (good) { G.ok++; G.walls++; G.combo++; G.best = Math.max(G.best, G.combo); G.xp += 10 + (G.combo >= 3 ? 5 : 0); }
+    else { G.combo = 0; G.hits++; }
+    render();
+    setTimeout(() => {
+      if (screen !== 'play' || !G) return;
+      if (G.hits >= 3) return endGame();
+      G.q = Q.gen(cls(), G.lieu); G.answered = null; render();
+    }, good ? 350 : 900);
+  } else {
+    G.n++;
+    if (good) { G.ok++; G.xp += G.hint ? 10 : 15; }
+    render();
+  }
+}
+function next() {
+  if (G.n >= 8) return endGame();
+  G.q = Q.gen(cls(), G.lieu); G.answered = null; G.volt = ''; G.hint = false; render();
+}
+function endGame() {
+  stopTimer();
+  if (!G || screen !== 'play') return;
+  const res = { kind: G.kind, lieu: G.lieu, ok: G.ok, walls: G.walls, best: G.best, xp: G.xp, out: G.hits >= 3, chal: G.chal };
+  if (G.kind === 'build') {
+    const k = recKey(G.lieu), prev = S.records[k] || 0;
+    if (G.walls > prev) { S.records[k] = G.walls; res.record = true; if (prev > 0) res.xp += 50; }
+    if (G.chal && G.walls > G.chal.target) { res.beat = G.chal.from; res.xp += 75; }
+  } else {
+    const r = G.ok >= 8 ? 'leg' : G.ok >= 7 ? 'epique' : G.ok >= 5 ? 'rare' : G.ok >= 3 ? 'peu' : 'commun';
+    res.loot = r; res.xp += { commun: 10, peu: 30, rare: 60, epique: 100, leg: 160 }[r];
+  }
+  res.dailies = finishParty(G.kind, G.lieu, res);
+  res.xp += res.dailies.reduce((a, d) => a + d.xp, 0);
+  res.mult = mult(G.lieu);
+  res.xp = Math.round(res.xp * res.mult);
+  res.lv = addXP(res.xp);
+  S.last = { kind: G.kind, lieu: G.lieu, walls: G.walls, ok: G.ok, at: Date.now(), beat: res.beat || '' };
+  G = null;
+  save(); claimSquad();
+  go('result', res);
+}
+function vResult() {
+  const r = ctx, l = L().find(x => x.id === r.lieu);
+  const title = r.kind === 'build' ? (r.out ? 'LA ZONE T’A EU' : 'TU AS TENU') : 'MISSION TERMINÉE';
+  return `<h2 style="font-size:40px;color:${r.out ? 'var(--v)' : 'var(--y)'};margin-top:20px">${title}</h2>
+  <p style="color:var(--soft);font-weight:600">${esc(l.nom)}</p>
+  <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px">
+    ${r.kind === 'build' ? hud('MURS POSÉS', r.walls, 'var(--c)') + hud('MEILLEUR COMBO', '×' + r.best, 'var(--p)') : hud('BONNES RÉPONSES', r.ok + '/8', 'var(--c)') + hud('XP', '+' + r.xp, 'var(--y)')}
+  </div>
+  ${r.chal ? `<div class="card" style="margin-top:10px;border:2px solid ${r.beat ? 'var(--ok)' : 'var(--ko)'};font-weight:800">${r.beat ? 'Défi de ' + esc(r.chal.from) + ' battu ! +75 XP' : 'Défi de ' + esc(r.chal.from) + ' raté : il fallait plus de ' + r.chal.target + ' murs.'}</div>` : ''}
+  ${r.record ? `<div class="card" style="margin-top:10px;border:2px solid var(--y);font-weight:800">Nouveau record ici !</div>` : ''}
+  ${r.loot ? `<div class="card" style="margin-top:12px;text-align:center;border:3px solid ${RAR[r.loot][1]}"><div style="font-size:12px;font-weight:800;color:var(--soft)">BUTIN</div>
+    <div style="font-family:Bungee,sans-serif;font-size:28px;color:${RAR[r.loot][1]};margin-top:4px">${RAR[r.loot][0].toUpperCase()}</div><div style="color:var(--soft)">Coffre ${RAR[r.loot][0].toLowerCase()} : XP bonus inclus</div></div>` : ''}
+  ${r.kind === 'build' ? `<div class="card" style="margin-top:10px;font-weight:800;color:var(--y)">+${r.xp} XP${r.mult > 1 ? ' (bonus × ' + String(r.mult).replace('.', ',') + ' inclus)' : ''}</div>` : r.mult > 1 ? `<div class="card" style="margin-top:10px;font-weight:800;color:var(--p)">Bonus × ${String(r.mult).replace('.', ',')} inclus</div>` : ''}
+  ${r.dailies.map(d => `<div class="card" style="margin-top:8px;border:2px solid var(--ok)">Défi réussi : ${esc(d.t)} <b style="color:var(--y)">+${d.xp} XP</b></div>`).join('')}
+  ${r.lv.map(m => `<div class="card" style="margin-top:8px;background:var(--y);color:var(--bg);font-weight:800">${esc(m)}</div>`).join('')}
+  <div style="display:flex;flex-direction:column;gap:10px;margin-top:20px">
+    <button class="big" data-act="start" data-kind="${r.kind}" data-id="${r.lieu}">REJOUER</button>
+    <button class="ghost" data-act="home">Retour à l’île</button></div>`;
+}
+
+function vLocker() {
+  const lv = level();
+  const open = o => (o.sq != null ? S.sqOut.includes(o.id) : lv >= o.lv);
+  return `<button class="ghost" data-act="home">← L’île</button>
+  <h2 style="font-size:34px;margin-top:18px">CASIER</h2>
+  <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px">
+  ${OUTFITS.map(o => { const op = open(o), on = S.outfit === o.id; return `<button data-act="wear" data-id="${o.id}" ${op ? '' : 'disabled'} class="card" style="padding:8px;text-align:left;border:2px solid ${on ? 'var(--y)' : 'transparent'};opacity:${op ? 1 : .55}">
+    <div style="aspect-ratio:200/220;border-radius:8px;overflow:hidden">${op ? avatar(o) : lockSVG()}</div>
+    <div style="font-weight:800;font-size:13px;margin-top:6px">${esc(o.nom)}</div><div style="font-size:11px;font-weight:800;color:${RAR[o.r][1]}">${op ? RAR[o.r][0] : o.sq != null ? 'Palier ' + PAL[o.sq].nom + ' en escouade' : 'Niveau ' + o.lv}</div></button>`; }).join('')}
+  </div>`;
+}
+
+function vSettings() {
+  const rows = L().map(l => { const m = mastery(l); return `<tr><td>${esc(l.nom)}</td><td>${m.n}</td><td>${m.n ? m.pct + ' %' : '—'}</td><td>${S.records[recKey(l.id)] || 0}</td></tr>`; }).join('');
+  const days = Object.keys(S.days).sort().slice(-7), week = days.reduce((a, d) => a + S.days[d].parties, 0);
+  const pick = ctx.cls || cls();
+  return `<button class="ghost" data-act="home">← L’île</button>
+  <h2 style="font-size:32px;margin-top:18px">RÉGLAGES</h2>
+  <form id="fSet" class="card" style="display:flex;flex-direction:column;gap:10px;margin-top:16px">
+    <label for="pseudo2" style="font-weight:800">Pseudo</label><input type="text" id="pseudo2" maxlength="18" value="${esc(S.pseudo)}">
+    <div style="font-weight:800">Classe</div>
+    <div class="seg">${Object.entries(CLASSES).map(([k, v]) => `<button type="button" data-act="setcls" data-id="${k}" class="${pick === k ? 'on' : ''}">${v}</button>`).join('')}</div>
+    <label for="r15" style="font-weight:800">Vraie récompense au niveau 15</label><input type="text" id="r15" maxlength="40" value="${esc(S.r15)}" placeholder="À fixer avec tes parents">
+    <label for="r30" style="font-weight:800">Grande récompense au niveau 30</label><input type="text" id="r30" maxlength="40" value="${esc(S.r30)}" placeholder="À fixer avec tes parents">
+    <button class="big" type="submit">ENREGISTRER</button></form>
+  <div class="lbl">CHAPITRES EN COURS EN CLASSE</div>
+  <div class="card" style="display:flex;flex-direction:column;gap:4px">${L().map(l => `<label class="row" style="min-height:44px;cursor:pointer"><input type="checkbox" id="fc-${l.id}" data-act="focus" data-id="${l.id}" ${S.focus.includes(l.id) ? 'checked' : ''} style="width:22px;height:22px"> <span><b style="color:${l.col}">${esc(l.nom)}</b> · ${esc(l.topics)}</span></label>`).join('')}
+  <p style="margin:6px 0 0;font-size:13px;color:var(--soft)">Le défi « mission » du jour est tiré parmi ces chapitres.</p></div>
+  <div class="lbl">POUR LES PARENTS</div>
+  <div class="card"><p style="margin:0 0 10px">Niveau ${level()} · ${S.xp} XP · ${week} partie${week > 1 ? 's' : ''} sur les 7 derniers jours actifs</p>
+  <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:14px"><thead><tr style="color:var(--soft);text-align:left"><th>Lieu</th><th>Questions</th><th>Réussite</th><th>Record</th></tr></thead><tbody>${rows}</tbody></table></div></div>
+  ${isOwner && PLAYERS.length ? `<div class="lbl">TOUS LES JOUEURS (ESPACE PARENT)</div><div class="card">${PLAYERS.map(p => { const lvp = Math.min(MAXL, Math.floor(num(p.xp) / XPL) + 1); const last = Object.keys(p.days || {}).sort().pop() || '—'; let n = 0, ok = 0; for (const s of Object.values(p.stats || {})) { n += num(s.n); ok += num(s.ok); } return `<div class="rank"><span style="flex:1;line-height:1.25"><b>${esc(p.pseudo || 'Sans pseudo')}</b> <span class="tag" style="background:var(--c)">${esc(CLASSES[p.classe] || '?')}</span><br><span style="color:var(--soft);font-size:13px">niv. ${lvp} · ${n} questions · ${n ? Math.round(ok / n * 100) : 0} % de réussite · dernière partie ${esc(last)}</span></span></div>`; }).join('')}</div>` : ''}
+  <div class="lbl">CHANGER D’APPAREIL</div>
+  <div class="card"><p style="margin:0 0 10px;font-size:14px">Ton code de sauvegarde permet de retrouver ta partie sur un autre téléphone ou ordinateur. Garde-le pour toi.</p>
+  ${ctx.showCode ? `<div style="font-family:monospace;font-size:13px;word-break:break-all;background:#0A0F24;padding:10px;border-radius:8px">${esc(uid + '.' + TOKEN)}</div><button class="ghost" data-act="copysave" style="margin-top:8px">Copier</button>` : `<button class="ghost" data-act="showcode">Afficher mon code</button>`}
+  <form id="fRestore" style="display:flex;flex-direction:column;gap:8px;margin-top:12px"><label for="restore" style="font-weight:800">Récupérer une partie</label><input type="text" id="restore" autocomplete="off" placeholder="Colle ton code de sauvegarde"><button class="ghost" type="submit">Récupérer</button></form></div>
+  <div class="lbl">ESPACE PARENT</div>
+  <form id="fAdmin" class="card" style="display:flex;flex-direction:column;gap:8px"><label for="adm" style="font-weight:800">Code parent</label><input type="password" id="adm" autocomplete="off" placeholder="${isOwner ? 'Code enregistré sur cet appareil' : 'Le code défini dans Vercel'}" style="font:inherit;font-size:16px;padding:12px 14px;border-radius:10px;border:2px solid var(--card2);background:#0A0F24;color:#fff"><button class="ghost" type="submit">${isOwner ? 'Changer' : 'Ouvrir'}</button></form>
+  <div class="lbl">ZONE DANGEREUSE</div>
+  ${ctx.confirm ? `<div class="card" style="border:2px solid var(--ko)"><p style="margin:0 0 10px">Tout effacer : niveau, tenues, records. Impossible d’annuler.</p><div class="row"><button class="ghost" style="background:var(--ko);color:var(--bg)" data-act="reset2">Oui, tout effacer</button><button class="ghost" data-act="settings">Non</button></div></div>`
+    : `<button class="ghost" data-act="reset">Recommencer la saison à zéro</button>`}`;
+}
+
+/* ---------- dessins ---------- */
+function islandSVG() {
+  return `<svg viewBox="0 20 640 560" aria-hidden="true">
+  <rect x="0" y="0" width="640" height="640" fill="#123A6B"/>
+  <g stroke="#1E5A96" stroke-width="4" stroke-linecap="round" fill="none"><path d="M60 90 q14 -10 28 0 q14 10 28 0"/><path d="M520 70 q14 -10 28 0 q14 10 28 0"/><path d="M40 560 q14 -10 28 0 q14 10 28 0"/><path d="M570 330 q14 -10 28 0"/><path d="M30 330 q14 -10 28 0"/></g>
+  <path d="M110 330 C 90 210, 200 110, 320 120 C 450 110, 570 200, 548 330 C 566 450, 460 540, 330 528 C 200 545, 125 460, 110 330 Z" fill="#E9C46A"/>
+  <path d="M136 330 C 120 225, 215 142, 320 150 C 438 142, 530 220, 518 330 C 534 432, 446 504, 332 496 C 214 510, 150 436, 136 330 Z" fill="#3FB36B"/>
+  <path d="M380 150 L 420 98 L 455 150 Z M430 160 L 470 110 L 505 175 Z" fill="#2E8A52"/>
+  <path d="M300 150 C 280 220, 360 260, 300 330 C 250 390, 300 440, 270 500" stroke="#3DA5E0" stroke-width="10" fill="none" stroke-linecap="round"/>
+  <circle cx="330" cy="330" r="268" fill="none" stroke="#C25BFF" stroke-width="7" stroke-dasharray="18 12"/>
+  <path d="M40 40 L 318 300" stroke="#fff" stroke-width="3" stroke-dasharray="2 10" stroke-linecap="round"/><path d="M40 28 l12 12 l-12 12 l-12 -12 Z" fill="#FFD23F"/>
+  ${PLACES.map(l => `<text x="${l.x}" y="${l.y + 66}" fill="#fff" font-family="Inter" font-weight="800" font-size="16" text-anchor="middle" paint-order="stroke" stroke="#0E1530" stroke-width="5">${esc(l.nom.replace(/^(L’|Le |La )/, '').toUpperCase())}</text>`).join('')}
+  </svg>`;
+}
+function arenaSVG() {
+  const r = 128 - G.hits * 30, walls = [];
+  for (let i = 0; i < G.walls; i++) {
+    const ring = Math.floor(i / 10), k = i % 10, ang = (k * 36 + ring * 18) * Math.PI / 180, rad = 34 + ring * 22;
+    const x = 175 + Math.cos(ang) * rad, y = 140 + Math.sin(ang) * rad;
+    walls.push(`<rect x="${x - 9}" y="${y - 6}" width="18" height="12" rx="2" fill="#C98B4F" stroke="#7A4E25" stroke-width="2" transform="rotate(${k * 36 + ring * 18 + 90} ${x} ${y})"/>`);
+  }
+  return `<svg viewBox="0 0 350 280" style="max-height:230px;width:100%" role="img" aria-label="Arène : ${G.walls} murs posés, la zone a avancé ${G.hits} fois">
+  <rect width="350" height="280" fill="#3A1F6E"/><circle cx="175" cy="140" r="${r}" fill="#3FB36B"/>
+  <circle cx="175" cy="140" r="${r}" fill="none" stroke="#C25BFF" stroke-width="6" stroke-dasharray="14 9"/>
+  ${walls.join('')}<circle cx="175" cy="140" r="12" fill="#FFD23F" stroke="#0E1530" stroke-width="3"/></svg>`;
+}
+const flame = () => `<svg width="14" height="16" viewBox="0 0 16 18" aria-hidden="true"><path d="M8 1 C 10 5, 15 7, 14 12 C 13.5 15.5, 10.5 17, 8 17 C 4.5 17, 2 14.5, 2 11.5 C 2 9, 4 7.5, 5 6 C 5.5 8, 6.5 9, 7.5 9 C 7 6, 7 3.5, 8 1 Z" fill="#FF8A3D"/></svg>`;
+const gear = () => `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>`;
+const check = () => `<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" stroke="#0E1530" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg>`;
+const bolt = () => `<svg width="20" height="24" viewBox="0 0 20 24" aria-hidden="true"><path d="M12 1 L2 14 H9 L7 23 L18 9 H11 Z" fill="#0E1530"/></svg>`;
+const lockSVG = () => `<svg viewBox="0 0 200 220" style="width:100%;height:100%;display:block" aria-hidden="true"><rect width="200" height="220" fill="#0A0F24"/><rect x="70" y="100" width="60" height="50" rx="8" fill="#26306A"/><path d="M80 100 v-14 a20 20 0 0 1 40 0 v14" stroke="#26306A" stroke-width="10" fill="none"/></svg>`;
+function toast(msg) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 2800); }
+
+/* ---------- événements ---------- */
+app.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const a = b.dataset.act, id = b.dataset.id;
+  if (a === 'focus') return;
+  if (a === 'home') go('home');
+  else if (a === 'lieu') go('lieu', { id });
+  else if (a === 'locker') go('locker');
+  else if (a === 'settings') go('settings');
+  else if (a === 'squad') go('squad');
+  else if (a === 'league') go('league');
+  else if (a === 'tab') go('league', { tab: id });
+  else if (a === 'pickcls') { ctx.cls = id; document.querySelectorAll('[data-act=pickcls]').forEach(x => x.classList.toggle('on', x.dataset.id === id)); }
+  else if (a === 'setcls') { ctx.cls = id; document.querySelectorAll('[data-act=setcls]').forEach(x => x.classList.toggle('on', x.dataset.id === id)); }
+  else if (a === 'start') startGame(b.dataset.kind, id || ctx.id);
+  else if (a === 'challenge') {
+    const c = CREW.find(x => x.id === id);
+    if (c && c.last && lieuOf(c.last.lieu)) startGame('build', c.last.lieu, { from: String(c.pseudo || 'un joueur').slice(0, 18), target: num(c.last.walls) });
+  }
+  else if (a === 'answer') answer(+b.dataset.i);
+  else if (a === 'next') next();
+  else if (a === 'hint') { G.hint = true; render(); }
+  else if (a === 'quit') { stopTimer(); const l = G.lieu; G = null; go('lieu', { id: l }); }
+  else if (a === 'wear') { S.outfit = id; save(); render(); }
+  else if (a === 'showcode') go('settings', { showCode: true });
+  else if (a === 'copysave') { navigator.clipboard.writeText(uid + '.' + TOKEN).then(() => toast('Code copié'), () => toast('Sélectionne le code pour le copier')); }
+  else if (a === 'copy') { navigator.clipboard.writeText(S.code).then(() => toast('Code copié'), () => toast('Code : ' + S.code)); }
+  else if (a === 'leave') go('squad', { leave: true });
+  else if (a === 'leave2') { S.code = ''; S.squadName = ''; save(); go('squad'); toast('Tu as quitté l’escouade'); }
+  else if (a === 'reset') go('settings', { confirm: true });
+  else if (a === 'reset2') { const keep = { pseudo: S.pseudo, classe: S.classe, r15: S.r15, r30: S.r30, focus: S.focus, code: S.code, squadName: S.squadName }; S = Object.assign(fresh(), keep); save(); go('home'); toast('Nouvelle saison, tout est à zéro'); }
+});
+app.addEventListener('change', e => {
+  const b = e.target; if (b.dataset.act !== 'focus') return;
+  const id = b.dataset.id;
+  S.focus = b.checked ? [...new Set([...S.focus, id])] : S.focus.filter(x => x !== id);
+  save();
+});
+app.addEventListener('submit', e => {
+  e.preventDefault();
+  const f = e.target.id;
+  if (f === 'fPseudo') {
+    const v = $('#pseudo').value.trim(), c = ctx.cls || S.classe;
+    if (!v) return toast('Choisis un pseudo');
+    if (!CLASSES[c]) return toast('Choisis ta classe');
+    S.pseudo = v.slice(0, 18); S.classe = c; save(); go('home');
+  } else if (f === 'fSet') {
+    const v = $('#pseudo2').value.trim(); if (v) S.pseudo = v.slice(0, 18);
+    if (ctx.cls && CLASSES[ctx.cls]) S.classe = ctx.cls;
+    S.r15 = $('#r15').value.trim().slice(0, 40); S.r30 = $('#r30').value.trim().slice(0, 40);
+    save(); toast('Enregistré'); render();
+  } else if (f === 'fRestore') {
+    const v = $('#restore').value.trim(), m = v.match(/^([0-9a-f-]{36})\.([0-9a-f-]{40,100})$/);
+    if (!m) return toast('Code de sauvegarde invalide');
+    api('load', { qs: '&id=' + m[1] + '&token=' + m[2] }).then(j => {
+      if (!j.state) return toast('Aucune partie trouvée avec ce code');
+      uid = m[1]; TOKEN = m[2]; ls.set(LID, uid); ls.set(LTOK, TOKEN); S = Object.assign(fresh(), j.state); ls.set(LS, JSON.stringify(S));
+      toast('Partie récupérée : ' + S.pseudo); go('home');
+    }, () => toast('Code refusé ou pas de connexion'));
+  } else if (f === 'fAdmin') {
+    const v = $('#adm').value.trim(); if (!v) return;
+    ls.set(LADM, v); checkOwner();
+  } else if (f === 'fCreate') {
+    const n = $('#sqname').value.trim(); if (!n) return toast('Donne un nom à ton escouade');
+    S.code = newCode(); S.squadName = n.slice(0, 20); save(); go('squad'); toast('Escouade créée : donne le code à tes amis');
+  } else if (f === 'fJoin') {
+    const c = $('#sqcode').value.trim().toUpperCase();
+    const mem = CREW.filter(x => x.code === c && x.id !== uid);
+    if (!mem.length) return toast('Code inconnu');
+    if (mem.length >= SQMAX) return toast('Cette escouade est complète');
+    S.code = c; S.squadName = String(mem[0].squadName || 'Escouade').slice(0, 20); save(); go('squad'); toast('Bienvenue dans ' + S.squadName);
+  }
+});
+
+boot();
+}
+</script>
+</body>
+</html>
